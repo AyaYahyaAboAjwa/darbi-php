@@ -5,6 +5,7 @@ require __DIR__ . '/app/bootstrap.php';
 $email = strtolower(input('email'));
 $error = null;
 $sent = false;
+$send = null;
 
 if (is_post()) {
     $error = check_email($email);
@@ -16,7 +17,13 @@ if (is_post()) {
     } else {
         record_attempt('reset', $email);
         if ($account = find_account_by_email($email)) {
-            send_mail($email, 'Choose a new Darbi password', "Open this link to choose a new password. It works once, for one hour.\n" . create_reset_link($account));
+            $text = "Open this link to choose a new password for Darbi. It works once, for one hour.\n\n" . create_reset_link($account)
+                . "\n\nIf you didn't ask for it, ignore this email. Your password stays the same.\n";
+            $send = fn () => send_mail($email, 'Choose a new Darbi password', $text);
+            if (!mail_is_set_up()) {
+                $send();
+                $send = null;
+            }
         }
         $sent = true;
     }
@@ -27,6 +34,7 @@ if ($sent): ?>
 <div class="card narrow form" role="status">
   <h1>Check your email</h1>
   <p class="muted">If <strong dir="auto"><?= e($email) ?></strong> has an account, we sent a link to choose a new password. It works for one hour.</p>
+  <p class="muted small">Nothing after a few minutes? Look in Spam, then try again.</p>
   <a class="btn btn-outline" href="login.php">Back to log in</a>
 </div>
 <?php else: ?>
@@ -40,3 +48,7 @@ if ($sent): ?>
 </form>
 <?php endif;
 page_end();
+if ($send) {
+    // The page comes first: waiting for the mail server would show which emails have an account.
+    after_response($send);
+}

@@ -232,10 +232,3 @@ function reset_link_works(string $token): bool
 {
     return (bool) value('SELECT COUNT(*) FROM password_resets WHERE token_hash = ? AND expires_at > NOW()', [hash('sha256', $token)]);
 }
-
-/** No email service is set up yet: messages are written to a file in storage/logs. */
-function send_mail(string $to, string $subject, string $text): void
-{
-    $entry = sprintf("[%s] To: %s\nSubject: %s\n%s\n\n", date('Y-m-d H:i:s'), $to, $subject, $text);
-    file_put_contents(__DIR__ . '/../storage/logs/' . config('mail_log'), $entry, FILE_APPEND | LOCK_EX);
-}

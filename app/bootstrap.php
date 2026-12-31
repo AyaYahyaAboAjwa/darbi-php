@@ -11,6 +11,7 @@ mb_internal_encoding('UTF-8');
 require __DIR__ . '/db.php';
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/auth.php';
+require __DIR__ . '/mail.php';
 require __DIR__ . '/view.php';
 
 set_exception_handler(function (Throwable $error) {

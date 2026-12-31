@@ -119,6 +119,41 @@ test('UC-03: a forgotten password is reset with a link that works once', functio
     check($browser->url === 'dashboard.php', 'the new password does not work');
 });
 
+test('UC-03: the link is sent through the mail server, and a server that fails is not shown', function () {
+    student('smtp@example.com');
+    $inbox = sys_get_temp_dir() . '/darbi-inbox-' . PORT . '.txt';
+    foreach (['accept' => 'token=', 'refuse' => 'AUTH'] as $mode => $expected) {
+        @unlink($inbox);
+        $smtp = proc_open([PHP_BINARY, __DIR__ . '/smtp-server.php', (string) (PORT + 100), $inbox, $mode], [2 => ['file', 'NUL', 'w']], $pipes);
+        $site = proc_open([PHP_BINARY, '-S', '127.0.0.1:' . (PORT + 200), '-t', dirname(__DIR__)], [2 => ['file', 'NUL', 'w']], $pipes, null, ['DARBI_MAIL_SERVER' => 'smtp://127.0.0.1:' . (PORT + 100)] + getenv());
+        try {
+            for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', PORT + 200); $i++) {
+                usleep(100_000);
+            }
+            $browser = new Browser('http://127.0.0.1:' . (PORT + 200));
+            $browser->get('forgot-password.php')->post('forgot-password.php', ['email' => 'smtp@example.com']);
+            check($browser->status === 200 && $browser->sees('Check your email') && str_ends_with(trim($browser->body), '</html>'), 'the page is not complete');
+            for ($i = 0; $i < 50 && !str_contains((string) @file_get_contents($inbox), $mode === 'accept' ? 'QUIT' : base64_encode("\0darbi@example.com\0testpassword")); $i++) {
+                usleep(100_000);
+            }
+            $received = (string) @file_get_contents($inbox);
+            // The body is base64, and the password is sent without its spaces.
+            $text = base64_decode(explode("\r\n.\r\n", explode("\r\n\r\n", $received, 2)[1] ?? '')[0]);
+            check(str_contains($mode === 'accept' ? $text : $received, $expected), "nothing arrived: $received");
+            check(str_contains($received, base64_encode("\0darbi@example.com\0testpassword")), 'wrong login');
+            if ($mode === 'accept') {
+                check(str_contains($received, 'RCPT TO:<smtp@example.com>') && str_contains($received, 'From: Darbi <darbi@example.com>'), 'wrong addresses');
+                preg_match('/token=(\w+)/', $text, $match);
+                check(visitor()->get("reset-password.php?token={$match[1]}")->status === 200, 'the link does not work');
+            }
+        } finally {
+            proc_terminate($smtp);
+            proc_terminate($site);
+        }
+    }
+    @unlink($inbox);
+});
+
 test('UC-03: an expired reset link is refused', function () use ($mailLog) {
     student('expired@example.com');
     visitor()->get('forgot-password.php')->post('forgot-password.php', ['email' => 'expired@example.com']);

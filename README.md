@@ -12,7 +12,20 @@ A learning platform for Palestinian Tawjihi students. Plain PHP, MySQL, HTML, CS
 Create the first super admin (it prints a link where you choose the password):
 `C:\xampp\php\php.exe C:\xampp\htdocs\darbi\tools\make-super-admin.php you@example.com "Your name"`
 
-Password emails are not sent yet; they are written to `storage/logs/mail.log`.
+## Email
+
+Emails for forgotten passwords are sent from a Gmail account. Create `app/config.local.php` (it is not in Git):
+
+```php
+<?php
+return [
+    'mail_user' => 'your.address@gmail.com',
+    'mail_password' => 'the app password from https://myaccount.google.com/apppasswords',
+];
+```
+
+Check it with `C:\xampp\php\php.exe C:\xampp\htdocs\darbi\tools\test-mail.php you@example.com`.
+Without this file, emails are written to `storage/logs/mail.log`. For another service, also set `mail_server`.
 
 ## Test it
 
