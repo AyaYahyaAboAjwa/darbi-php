@@ -1,0 +1,26 @@
+    <svg viewBox="0 0 400 250"  aria-hidden="true">
+      <circle cx="200" cy="150" r="88" fill="var(--tint-strong)" />
+      <circle cx="318" cy="52" r="17" fill="var(--mint)" />
+      <circle cx="80" cy="208" r="11" fill="var(--mint)" />
+      <g transform="rotate(32 92 130)">
+        <rect x="82" y="72" width="20" height="84" rx="3" fill="var(--sun)" />
+        <path d="M82 156h20l-10 20Z" fill="var(--ink)" />
+      </g>
+      <g fill="var(--surface)" stroke="var(--primary)" stroke-width="5" stroke-linejoin="round">
+        <path d="M132 96c22-8 46-8 68 4v108c-22-12-46-12-68-4Z" />
+        <path d="M268 96c-22-8-46-8-68 4v108c22-12 46-12 68-4Z" />
+      </g>
+      <path
+        d="M148 122h36M148 140h36M148 158h30M216 122h36M216 140h36M216 158h30"
+        stroke="var(--mint)"
+        stroke-width="4"
+        stroke-linecap="round"
+      />
+      <path d="M172 63v18c16 9 40 9 56 0V63l-28 11Z" fill="var(--primary-strong)" />
+      <path d="M200 30 256 52 200 74 144 52Z" fill="var(--primary)" />
+      <path d="M254 52v30" stroke="var(--primary)" stroke-width="3" />
+      <circle cx="254" cy="84" r="4" fill="var(--primary)" />
+      <circle cx="318" cy="132" r="13" fill="var(--sun)" />
+      <rect x="312" y="147" width="12" height="8" rx="2" fill="var(--mint)" />
+      <path d="M318 110v-8M299 119l-6-5M337 119l6-5" stroke="var(--sun-strong)" stroke-width="3" stroke-linecap="round" />
+    </svg>

@@ -1,0 +1,13 @@
+Options -Indexes
+DirectoryIndex index.php
+
+# Darbi must not appear in search results.
+<IfModule mod_headers.c>
+  Header always set X-Robots-Tag "noindex, nofollow"
+</IfModule>
+
+# Hidden files, notes and Git data are never served.
+RedirectMatch 404 "/\.(?!well-known)"
+<FilesMatch "\.(md|sql|log|txt|lock)$">
+  Require all denied
+</FilesMatch>

@@ -1,0 +1,11 @@
+# Uploads, sessions and logs stay on the computer.
+/storage/*
+!/storage/.htaccess
+!/storage/logs/
+!/storage/sessions/
+/storage/logs/*
+/storage/sessions/*
+!/storage/*/.gitkeep
+
+# Passwords of this computer.
+/app/config.local.php
