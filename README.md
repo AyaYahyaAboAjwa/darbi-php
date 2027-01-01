@@ -5,12 +5,12 @@ A learning platform for Palestinian Tawjihi students. Plain PHP, MySQL, HTML, CS
 ## Run it
 
 1. Open the XAMPP Control Panel and start **Apache** and **MySQL**.
-2. The first time, and after each update, create or update the database (it never deletes data):
+2. The first time, and after each update, create or update the database (your content and results stay):
    `C:\xampp\php\php.exe C:\xampp\htdocs\darbi\database\setup.php`
 3. Open http://localhost/darbi
 
-Create the first super admin (it prints a link where you choose the password):
-`C:\xampp\php\php.exe C:\xampp\htdocs\darbi\tools\make-super-admin.php you@example.com "Your name"`
+Create the first admin (it prints a link where you choose the password):
+`C:\xampp\php\php.exe C:\xampp\htdocs\darbi\tools\make-admin.php you@example.com "Your name"`
 
 ## Email
 
@@ -48,9 +48,7 @@ Only the pages and `assets/` can be opened from a browser; `.htaccess` blocks th
 | Role | Table | Can |
 |---|---|---|
 | Student | `students` | Learn |
-| Teacher | `admins` | Manage their own subjects |
-| Admin | `admins` | Manage all content, quizzes and students |
-| Super admin | `admins` | Also manage staff and roles |
+| Admin | `admins` | Manage all content, quizzes, students and admins |
 
 ## Use cases
 

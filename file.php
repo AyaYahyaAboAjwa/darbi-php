@@ -3,9 +3,9 @@
 require __DIR__ . '/app/bootstrap.php';
 require __DIR__ . '/app/content.php';
 
-$user = require_role('student', ...STAFF);
+$user = require_role('student', 'admin');
 $back = $user['type'] === 'student' ? ['subjects.php', 'See your subjects'] : ['content.php', 'Back to content'];
-$file = row('SELECT r.*, s.branch, s.admin_id FROM resources r JOIN subjects s ON s.subject_id = r.subject_id WHERE r.resource_id = ?', [query_id()]);
+$file = row('SELECT r.*, s.branch FROM resources r JOIN subjects s ON s.subject_id = r.subject_id WHERE r.resource_id = ?', [query_id()]);
 if (!$file || !can_open($user, $file)) {
     message_page(404, 'File not found', "It may have been removed, or it isn't in your branch.", ...$back);
 }

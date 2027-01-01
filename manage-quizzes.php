@@ -4,15 +4,14 @@ require __DIR__ . '/app/bootstrap.php';
 require __DIR__ . '/app/content.php';
 require __DIR__ . '/app/quizzes.php';
 
-$user = require_role(...STAFF);
+require_role('admin');
 
 if (!isset($_GET['subject'])) {
     $subjects = rows(
         'SELECT s.subject_id, s.subject_name, s.branch,
             (SELECT COUNT(*) FROM quizzes WHERE subject_id = s.subject_id AND deleted = 0) AS quizzes,
             (SELECT COUNT(*) FROM questions WHERE subject_id = s.subject_id AND archived = 0) AS questions
-         FROM subjects s WHERE ? = 0 OR s.admin_id = ? ORDER BY s.position, s.subject_id',
-        [(int) ($user['role'] === 'teacher'), $user['id']],
+         FROM subjects s ORDER BY s.position, s.subject_id',
     );
     page_start('Quizzes', 'manage-quizzes.php');
     echo '<h1 class="page-title">Quizzes and question banks</h1><section class="card">';
@@ -30,7 +29,7 @@ if (!isset($_GET['subject'])) {
     exit;
 }
 
-$subject = managed_subject($user, query_id('subject'));
+$subject = managed_subject(query_id('subject'));
 $id = $subject['subject_id'];
 
 if (is_post()) {

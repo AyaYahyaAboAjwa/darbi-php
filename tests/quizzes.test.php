@@ -113,7 +113,7 @@ test('UC-10: the history lists every attempt, or asks for a quiz first', functio
 test('UC-17: questions are checked and saved', function () {
     $id = new_subject('Bank');
     $page = "edit-question.php?subject=$id";
-    $admin = staff('bank@example.com', 'admin')->get($page);
+    $admin = admin('bank@example.com')->get($page);
     $good = ['type' => 'multiple_choice', 'text' => 'ما الجواب؟', 'topic' => 'نحو', 'option_a' => 'أ', 'option_b' => 'ب', 'correct' => 'B'];
     $bad = [
         'Enter the question' => ['text' => ''],
@@ -138,7 +138,7 @@ test('UC-17: a quiz is created, hidden, ordered and changed', function () {
     $q = [new_question($id, 'One?'), new_question($id, 'Two?')];
     $foreign = new_question(new_subject('Elsewhere'), 'Foreign?');
     $page = "edit-quiz.php?subject=$id";
-    $admin = staff('editor@example.com', 'admin')->get($page);
+    $admin = admin('editor@example.com')->get($page);
     $admin->post($page, ['title' => '', 'minutes' => '0', 'lesson' => '1', 'published' => '1']);
     foreach (['Enter a title', 'Enter a number from 1 to 300', 'Choose a lesson', 'Choose at least one question'] as $message) {
         check($admin->status === 422 && $admin->sees($message), "missing: $message");
@@ -160,7 +160,7 @@ test('UC-17: changing or deleting never changes earlier results', function () {
     $quiz = new_quiz($id, 'Preserved quiz', $q);
     $student = take_quiz(student('preserve@example.com'), $quiz, [$q[0] => 'A', $q[1] => 'A']);
     $result = $student->url;
-    $admin = staff('preserve-admin@example.com', 'admin');
+    $admin = admin('preserve-admin@example.com');
     $page = "edit-question.php?subject=$id&id={$q[0]}";
     $admin->get($page)->post($page, ['type' => 'multiple_choice', 'text' => 'New text?', 'topic' => 'T', 'option_a' => 'x', 'option_b' => 'y', 'correct' => 'B']);
     check($admin->sees('New text?') && !$admin->sees('Old text?'), 'the bank shows the old question');
@@ -181,7 +181,7 @@ test('UC-17: a question nobody has seen is changed in place, and really deleted'
     $id = new_subject('Unseen');
     $q = new_question($id, 'Unseen?');
     $quiz = new_quiz($id, 'Unseen quiz', [$q]);
-    $admin = staff('unseen@example.com', 'admin');
+    $admin = admin('unseen@example.com');
     $page = "edit-question.php?subject=$id&id=$q";
     $admin->get($page)->post($page, ['type' => 'true_false', 'text' => 'Changed?', 'topic' => 'T', 'correct_tf' => 'A']);
     check(row('SELECT question_text, option_c FROM questions WHERE question_id = ?', [$q]) === ['question_text' => 'Changed?', 'option_c' => null], 'not changed in place');
@@ -191,19 +191,17 @@ test('UC-17: a question nobody has seen is changed in place, and really deleted'
     check((int) value('SELECT COUNT(*) FROM quizzes WHERE subject_id = ?', [$id]) === 0, 'an unused quiz stays');
 });
 
-test('UC-17: only staff, and teachers only for their own subjects', function () {
+test('UC-17: only admins, and each quiz only through its own subject', function () {
     $id = new_subject('Guarded');
     $q = new_question($id, 'Guarded?');
     $quiz = new_quiz($id, 'Guarded quiz', [$q]);
-    $pages = ["manage-quizzes.php?subject=$id", "edit-quiz.php?subject=$id&id=$quiz", "edit-question.php?subject=$id&id=$q"];
-    $student = student('quiz-nostaff@example.com');
-    $teacher = staff('quiz-teacher@example.com', 'teacher');
-    foreach ($pages as $page) {
-        check($student->get($page)->status === 403 && $teacher->get($page)->status === 404, "opened $page");
+    $student = student('quiz-noadmin@example.com');
+    $admin = admin('quiz-admin@example.com');
+    foreach (["manage-quizzes.php?subject=$id", "edit-quiz.php?subject=$id&id=$quiz", "edit-question.php?subject=$id&id=$q"] as $page) {
+        check($student->get($page)->status === 403 && $admin->get($page)->status === 200, "wrong access to $page");
     }
-    $mine = new_subject('Mine', null, (int) value("SELECT admin_id FROM admins WHERE email = 'quiz-teacher@example.com'"));
-    check($teacher->get('manage-quizzes.php')->sees('Mine') && !$teacher->sees('Guarded'), 'the list is wrong');
-    check($teacher->get("edit-question.php?subject=$mine&id=$q")->status === 404, 'reached a question through their own subject');
-    $teacher->get("manage-quizzes.php?subject=$mine")->post("manage-quizzes.php?subject=$mine", ['action' => 'quiz-delete', 'id' => $quiz]);
+    $other = new_subject('Other');
+    check($admin->get("edit-question.php?subject=$other&id=$q")->status === 404, 'reached a question through another subject');
+    $admin->get("manage-quizzes.php?subject=$other")->post("manage-quizzes.php?subject=$other", ['action' => 'quiz-delete', 'id' => $quiz]);
     check((int) value('SELECT deleted FROM quizzes WHERE quiz_id = ?', [$quiz]) === 0, 'deleted the quiz of another subject');
 });

@@ -88,15 +88,15 @@ function student(string $email, ?string $branch = 'scientific'): Browser
     return $browser;
 }
 
-function staff(string $email, string $role): Browser
+function admin(string $email): Browser
 {
-    query('INSERT INTO admins (full_name, email, password_hash, role) VALUES (?, ?, ?, ?)', ["Test $role", $email, password_hash(PASSWORD, PASSWORD_DEFAULT), $role]);
+    query('INSERT INTO admins (full_name, email, password_hash) VALUES (?, ?, ?)', ['Test Admin', $email, password_hash(PASSWORD, PASSWORD_DEFAULT)]);
     return visitor()->get('login.php')->post('login.php', ['email' => $email, 'password' => PASSWORD]);
 }
 
-function new_subject(string $name, ?string $branch = null, ?int $adminId = null): int
+function new_subject(string $name, ?string $branch = null): int
 {
-    query('INSERT INTO subjects (subject_name, branch, admin_id, position) VALUES (?, ?, ?, 50)', [$name, $branch, $adminId]);
+    query('INSERT INTO subjects (subject_name, branch, position) VALUES (?, ?, 50)', [$name, $branch]);
     return (int) db()->lastInsertId();
 }
 

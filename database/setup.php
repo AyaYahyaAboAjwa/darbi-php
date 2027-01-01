@@ -1,5 +1,5 @@
 <?php
-// Creates or updates the database. Safe to run again: it never deletes data.
+// Creates or updates the database. Safe to run again: each migration runs once.
 //   C:\xampp\php\php.exe database\setup.php
 declare(strict_types=1);
 

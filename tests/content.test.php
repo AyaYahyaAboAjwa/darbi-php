@@ -47,8 +47,8 @@ test('UC-08: only YouTube, Vimeo and direct video links are shown', function () 
     }
 });
 
-test('UC-16: only staff manage content', function () {
-    $student = student('nostaff@example.com');
+test('UC-16: only admins manage content', function () {
+    $student = student('noadmin@example.com');
     foreach (['content.php', 'edit-subject.php', 'manage-subject.php?id=1', 'edit-lesson.php?subject=1', 'edit-file.php?subject=1'] as $page) {
         check($student->get($page)->status === 403, "a student opened $page");
     }
@@ -58,13 +58,13 @@ test('UC-16: only staff manage content', function () {
 });
 
 test('UC-16: an admin adds, changes, orders and deletes subjects', function () {
-    $admin = staff('content-admin@example.com', 'admin');
-    $admin->get('edit-subject.php')->post('edit-subject.php', ['name' => '', 'branch' => 'other', 'teacher' => '99999']);
-    check($admin->status === 422 && $admin->sees('Enter a title') && $admin->sees('Choose a branch') && $admin->sees('Choose a person'), 'errors are missing');
-    $admin->post('edit-subject.php', ['name' => 'Chemistry', 'branch' => 'scientific', 'description' => 'Atoms', 'teacher' => '']);
+    $admin = admin('content-admin@example.com');
+    $admin->get('edit-subject.php')->post('edit-subject.php', ['name' => '', 'branch' => 'other']);
+    check($admin->status === 422 && $admin->sees('Enter a title') && $admin->sees('Choose a branch'), 'errors are missing');
+    $admin->post('edit-subject.php', ['name' => 'Chemistry', 'branch' => 'scientific', 'description' => 'Atoms']);
     check($admin->sees('Subject saved') && str_starts_with($admin->url, 'manage-subject.php'), $admin->url);
     $id = (int) value("SELECT subject_id FROM subjects WHERE subject_name = 'Chemistry'");
-    $admin->get("edit-subject.php?id=$id")->post("edit-subject.php?id=$id", ['name' => 'Chemistry 2', 'branch' => 'both', 'description' => '', 'teacher' => '']);
+    $admin->get("edit-subject.php?id=$id")->post("edit-subject.php?id=$id", ['name' => 'Chemistry 2', 'branch' => 'both', 'description' => '']);
     check(row('SELECT subject_name, branch, description FROM subjects WHERE subject_id = ?', [$id]) === ['subject_name' => 'Chemistry 2', 'branch' => null, 'description' => null], 'not updated');
     $order = fn () => query('SELECT subject_id FROM subjects ORDER BY position, subject_id')->fetchAll(PDO::FETCH_COLUMN);
     $place = array_search($id, $order(), true);
@@ -74,27 +74,18 @@ test('UC-16: an admin adds, changes, orders and deletes subjects', function () {
     check($admin->sees('is deleted') && !value('SELECT COUNT(*) FROM subjects WHERE subject_id = ?', [$id]), 'not deleted');
 });
 
-test('UC-16: a teacher manages only their own subjects', function () {
-    $teacher = staff('own@example.com', 'teacher');
-    $teacherId = (int) value("SELECT admin_id FROM admins WHERE email = 'own@example.com'");
-    check($teacher->get('content.php')->sees('You have no subjects yet'), 'sees other subjects');
-    foreach (['manage-subject.php?id=1', 'edit-subject.php?id=1', 'edit-lesson.php?subject=1&id=1', 'edit-file.php?subject=1', 'lesson.php?id=1'] as $page) {
-        check($teacher->get($page)->status === 404, "opened $page");
-    }
-    $teacher->get('edit-subject.php')->post('edit-subject.php', ['name' => 'My subject', 'branch' => 'literary', 'teacher' => '']);
-    $mine = (int) value("SELECT subject_id FROM subjects WHERE subject_name = 'My subject'");
-    check(value('SELECT admin_id FROM subjects WHERE subject_id = ?', [$mine]) === $teacherId, 'the teacher is not in charge of it');
-    $teacher->post('content.php', ['action' => 'delete', 'id' => $mine]);
-    check($teacher->status === 403 && value('SELECT COUNT(*) FROM subjects WHERE subject_id = ?', [$mine]) === 1, 'a teacher deleted a whole subject');
-    // A lesson of another subject can't be reached through their own.
-    check($teacher->get("edit-lesson.php?subject=$mine&id=1")->status === 404, 'opened the lesson of another subject');
-    $teacher->get("manage-subject.php?id=$mine")->post("manage-subject.php?id=$mine", ['action' => 'lesson-delete', 'id' => 1]);
+test('UC-16: a lesson cannot be reached through another subject', function () {
+    $mine = new_subject('Other subject');
+    $admin = admin('own@example.com');
+    check($admin->get("edit-lesson.php?subject=$mine&id=1")->status === 404, 'opened the lesson of another subject');
+    $admin->get("manage-subject.php?id=$mine")->post("manage-subject.php?id=$mine", ['action' => 'lesson-delete', 'id' => 1]);
     check(value('SELECT COUNT(*) FROM lessons WHERE lesson_id = 1') === 1, 'deleted the lesson of another subject');
+    check($admin->get('manage-subject.php?id=99999')->status === 404, 'a missing subject opens');
 });
 
 test('UC-16: units and lessons are added, changed, ordered and deleted', function () {
     $id = new_subject('Units');
-    $admin = staff('units@example.com', 'admin')->get("manage-subject.php?id=$id");
+    $admin = admin('units@example.com')->get("manage-subject.php?id=$id");
     foreach (['First', 'Second'] as $title) {
         $admin->post("manage-subject.php?id=$id", ['action' => 'unit-save', 'unit_title' => $title]);
     }
@@ -121,7 +112,7 @@ test('UC-16: units and lessons are added, changed, ordered and deleted', functio
 test('UC-16: only real PDF files up to 10 MB are accepted', function () {
     $id = new_subject('Bad files');
     $page = "edit-file.php?subject=$id";
-    $admin = staff('badfiles@example.com', 'admin')->get($page);
+    $admin = admin('badfiles@example.com')->get($page);
     $details = ['title' => 'File', 'kind' => 'worksheet', 'year' => '', 'lesson' => ''];
     $before = stored_files();
     $cases = [
@@ -144,7 +135,7 @@ test('UC-08: students open and download files, only of their branch, and it is r
     $id = new_subject('Files', 'scientific');
     $lesson = new_lesson($id, 'With files');
     $page = "edit-file.php?subject=$id&lesson=$lesson";
-    $admin = staff('files@example.com', 'admin')->get($page);
+    $admin = admin('files@example.com')->get($page);
     $admin->post($page, ['title' => 'ورقة عمل 1', 'kind' => 'worksheet', 'year' => '', 'lesson' => $lesson, 'file' => upload()]);
     check($admin->sees('File uploaded'), "status {$admin->status}");
     $file = row('SELECT * FROM resources WHERE subject_id = ?', [$id]);
@@ -167,7 +158,7 @@ test('UC-08: students open and download files, only of their branch, and it is r
 test('UC-08: past exams need a year and are listed for their branch', function () {
     $id = new_subject('Exams', 'literary');
     $page = "edit-file.php?subject=$id";
-    $admin = staff('exams@example.com', 'admin')->get($page);
+    $admin = admin('exams@example.com')->get($page);
     $exam = ['title' => 'First session', 'kind' => 'past_exam', 'lesson' => ''];
     $admin->post($page, $exam + ['year' => '', 'file' => upload()]);
     check($admin->status === 422 && $admin->sees('Enter the year of the exam') && $admin->sees('Choose the file again'), 'saved without a year');
@@ -182,7 +173,7 @@ test('UC-16: replacing or deleting removes the old file from the disk', function
     $page = "edit-file.php?subject=$id";
     $details = ['title' => 'File', 'kind' => 'summary', 'year' => ''];
     $before = stored_files();
-    $admin = staff('clean@example.com', 'admin');
+    $admin = admin('clean@example.com');
     foreach (['', '', $lesson] as $place) {
         $admin->get($page)->post($page, $details + ['lesson' => $place, 'file' => upload()]);
     }

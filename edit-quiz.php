@@ -6,8 +6,8 @@ require __DIR__ . '/app/quizzes.php';
 
 const MAX_MINUTES = 300;
 
-$user = require_role(...STAFF);
-$subject = managed_subject($user, query_id('subject'));
+require_role('admin');
+$subject = managed_subject(query_id('subject'));
 $subjectId = $subject['subject_id'];
 $id = query_id();
 $back = 'manage-quizzes.php?subject=' . $subjectId;

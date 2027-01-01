@@ -19,10 +19,10 @@ test('UC-01: signup saves a hashed password and goes to the login page', functio
     check(password_verify(PASSWORD, $student['password_hash']), 'the password is not hashed properly');
 });
 
-test('UC-01: an email can be used once, by a student or by staff', function () {
+test('UC-01: an email can be used once, by a student or by an admin', function () {
     student('taken@example.com');
-    staff('teacher-taken@example.com', 'teacher');
-    foreach (['TAKEN@example.com', 'teacher-taken@example.com'] as $email) {
+    admin('admin-taken@example.com');
+    foreach (['TAKEN@example.com', 'admin-taken@example.com'] as $email) {
         $page = visitor()->get('signup.php')->post('signup.php', ['name' => 'Someone', 'email' => $email, 'password' => PASSWORD, 'confirmation' => PASSWORD]);
         check($page->status === 422 && $page->sees('already exists'), "$email was accepted");
     }
@@ -39,12 +39,14 @@ test('UC-02: wrong email and wrong password get the same answer', function () {
 test('UC-02: each role goes to its own dashboard and cannot open the others', function () {
     $student = student('roles@example.com');
     check($student->get('login.php')->url === 'dashboard.php', "student: {$student->url}");
-    check($student->get('admin.php')->status === 403, 'a student opened admin.php');
-    foreach (['teacher', 'admin', 'super_admin'] as $role) {
-        $browser = staff("$role-roles@example.com", $role);
-        check($browser->url === 'admin.php', "$role: {$browser->url}");
-        check($browser->get('dashboard.php')->status === 403, "$role opened the student dashboard");
-        check($browser->get('staff.php')->status === ($role === 'super_admin' ? 200 : 403), "$role at staff.php: {$browser->status}");
+    foreach (['admin.php', 'admins.php'] as $page) {
+        check($student->get($page)->status === 403, "a student opened $page");
+    }
+    $admin = admin('admin-roles@example.com');
+    check($admin->url === 'admin.php', "admin: {$admin->url}");
+    check($admin->get('dashboard.php')->status === 403, 'an admin opened the student dashboard');
+    foreach (['content.php', 'manage-quizzes.php', 'students.php', 'admins.php'] as $page) {
+        check($admin->get($page)->status === 200, "an admin at $page: {$admin->status}");
     }
 });
 
@@ -208,21 +210,32 @@ test('UC-06: changing the email needs the current password and a free address', 
     check($browser->url === 'profile.php' && $browser->sees('Changes saved'), 'not saved');
 });
 
-test('Staff: the super admin adds accounts and changes roles, but not their own', function () {
-    $boss = staff('boss@example.com', 'super_admin');
-    $account = ['form' => 'new', 'name' => 'New Teacher', 'email' => 'added@example.com', 'password' => PASSWORD, 'confirmation' => PASSWORD, 'role' => 'teacher'];
-    $boss->get('staff.php')->post('staff.php', $account);
+test('Admins: an admin adds and deletes other admins, but not their own account', function () {
+    $boss = admin('boss@example.com');
+    $account = ['action' => 'new', 'name' => 'New Admin', 'email' => 'added@example.com', 'password' => PASSWORD, 'confirmation' => PASSWORD];
+    $boss->get('admins.php')->post('admins.php', $account);
     check($boss->sees('Account created'), 'not created');
-    $id = value("SELECT admin_id FROM admins WHERE email = 'added@example.com'");
-    $teacher = visitor()->get('login.php')->post('login.php', ['email' => 'added@example.com', 'password' => PASSWORD]);
-    $boss->post('staff.php', ['form' => 'role', 'id' => $id, 'role' => 'admin']);
-    check($boss->sees('New Teacher is now: Admin') && $teacher->get('admin.php')->sees('Admin'), 'the role did not change');
-    $own = value("SELECT admin_id FROM admins WHERE email = 'boss@example.com'");
-    $boss->post('staff.php', ['form' => 'role', 'id' => $own, 'role' => 'teacher']);
-    check($boss->sees("You can't change your own role"), 'no message');
-    check(value('SELECT role FROM admins WHERE admin_id = ?', [$own]) === 'super_admin', 'changed their own role');
-    $teacher->post('staff.php', ['form' => 'role', 'id' => $id, 'role' => 'super_admin']);
-    check(value('SELECT role FROM admins WHERE admin_id = ?', [$id]) === 'admin', 'an admin made themselves super admin');
+    $boss->post('admins.php', $account);
+    check($boss->status === 422 && $boss->sees('already exists'), 'the same email was used twice');
+    $id = (int) value("SELECT admin_id FROM admins WHERE email = 'added@example.com'");
+    $added = visitor()->get('login.php')->post('login.php', ['email' => 'added@example.com', 'password' => PASSWORD]);
+    check($added->url === 'admin.php', "the new admin: {$added->url}");
+
+    $added->get('edit-subject.php')->post('edit-subject.php', ['name' => 'Kept', 'branch' => 'both', 'description' => '']);
+    check((int) value("SELECT admin_id FROM subjects WHERE subject_name = 'Kept'") === $id, 'who added the subject is not saved');
+
+    $own = (int) value("SELECT admin_id FROM admins WHERE email = 'boss@example.com'");
+    $boss->get('admins.php')->post('admins.php', ['action' => 'delete', 'id' => $own]);
+    check($boss->sees("You can't delete your own account") && find_account('admin', $own) !== null, 'deleted their own account');
+    $student = student('not-admin@example.com');
+    $student->get('profile.php')->post('admins.php', ['action' => 'delete', 'id' => $id]);
+    check($student->status === 403 && find_account('admin', $id) !== null, 'a student deleted an admin');
+
+    $boss->post('admins.php', ['action' => 'delete', 'id' => $id]);
+    check($boss->sees('is deleted') && find_account('admin', $id) === null, 'not deleted');
+    check(str_starts_with($added->get('admin.php')->url, 'login.php'), 'the deleted admin is still logged in');
+    check((int) value("SELECT COUNT(*) FROM subjects WHERE subject_name = 'Kept'") === 1, 'the subject went with the admin');
+    check(!delete_admin($id, $own) && find_account('admin', $own) !== null, 'a deleted admin deleted another');
 });
 
 test('Security: a form without the right token changes nothing', function () {

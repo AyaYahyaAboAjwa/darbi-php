@@ -4,7 +4,7 @@ require __DIR__ . '/app/bootstrap.php';
 
 const PER_PAGE = 25;
 
-require_role('admin', 'super_admin');
+require_role('admin');
 $text = fn (string $name) => is_string($_GET[$name] ?? null) ? trim($_GET[$name]) : '';
 $search = mb_check_encoding($text('q'), 'UTF-8') ? mb_substr($text('q'), 0, 100) : '';
 $branch = isset(BRANCHES[$text('branch')]) ? $text('branch') : '';

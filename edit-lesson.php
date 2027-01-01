@@ -3,8 +3,8 @@
 require __DIR__ . '/app/bootstrap.php';
 require __DIR__ . '/app/content.php';
 
-$user = require_role(...STAFF);
-$subject = managed_subject($user, query_id('subject'));
+require_role('admin');
+$subject = managed_subject(query_id('subject'));
 $subjectId = $subject['subject_id'];
 $id = query_id();
 $lesson = isset($_GET['id'])

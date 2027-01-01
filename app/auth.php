@@ -1,13 +1,9 @@
 <?php
 // Accounts, sessions and roles.
 //
-// Students are in the "students" table and staff in "admins", as in the report.
-// Staff have a role: a teacher manages their own subjects, an admin manages all
-// content and students, and a super admin also manages staff.
+// There are two roles, each in its own table, as in the report: students learn, and
+// admins manage all content, quizzes, students and admins.
 declare(strict_types=1);
-
-const STAFF_ROLES = ['teacher' => 'Teacher', 'admin' => 'Admin', 'super_admin' => 'Super admin'];
-const STAFF = ['teacher', 'admin', 'super_admin'];
 
 const MAX_ATTEMPTS_PER_EMAIL = ['login' => 10, 'reset' => 3];
 const MAX_ATTEMPTS_PER_IP = ['login' => 100, 'reset' => 30];
@@ -15,7 +11,7 @@ const ATTEMPT_MINUTES = 15;
 const RESET_MINUTES = 60;
 
 const STUDENT_COLUMNS = "student_id AS id, 'student' AS type, 'student' AS role, full_name, email, password_hash, grade, branch, status, session_version";
-const ADMIN_COLUMNS = "admin_id AS id, 'admin' AS type, role, full_name, email, password_hash, NULL AS grade, NULL AS branch, 'active' AS status, session_version";
+const ADMIN_COLUMNS = "admin_id AS id, 'admin' AS type, 'admin' AS role, full_name, email, password_hash, NULL AS grade, NULL AS branch, 'active' AS status, session_version";
 
 function find_account(string $type, int $id): ?array
 {
@@ -44,18 +40,18 @@ function with_email_lock(callable $save): mixed
     }
 }
 
-/** Returns false when the email is already used. $role is 'student' or a staff role. */
-function create_account(string $name, string $email, string $password, string $role = 'student'): bool
+/** Returns false when the email is already used. $type is 'student' or 'admin'. */
+function create_account(string $name, string $email, string $password, string $type = 'student'): bool
 {
     $hash = password_hash($password, PASSWORD_DEFAULT);
-    return with_email_lock(function () use ($name, $email, $hash, $role) {
+    return with_email_lock(function () use ($name, $email, $hash, $type) {
         if (find_account_by_email($email)) {
             return false;
         }
-        if ($role === 'student') {
+        if ($type === 'student') {
             query('INSERT INTO students (full_name, email, password_hash) VALUES (?, ?, ?)', [$name, $email, $hash]);
         } else {
-            query('INSERT INTO admins (full_name, email, password_hash, role) VALUES (?, ?, ?, ?)', [$name, $email, $hash, $role]);
+            query('INSERT INTO admins (full_name, email, password_hash) VALUES (?, ?, ?)', [$name, $email, $hash]);
         }
         return true;
     });
@@ -76,6 +72,21 @@ function update_details(array $user, string $name, string $email, ?string $branc
         }
         // A link already sent to the old address must not outlive the change.
         delete_reset_links($user['type'], $user['id']);
+        return true;
+    });
+}
+
+/** Returns false when either account no longer exists. */
+function delete_admin(int $byId, int $id): bool
+{
+    return transaction(function () use ($byId, $id) {
+        // One change at a time: two admins deleting each other at once would leave none.
+        $admins = query('SELECT admin_id FROM admins ORDER BY admin_id FOR UPDATE')->fetchAll(PDO::FETCH_COLUMN);
+        if ($byId === $id || !in_array($byId, $admins, true) || !in_array($id, $admins, true)) {
+            return false;
+        }
+        delete_reset_links('admin', $id);
+        query('DELETE FROM admins WHERE admin_id = ?', [$id]);
         return true;
     });
 }

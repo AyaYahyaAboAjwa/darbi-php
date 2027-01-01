@@ -53,9 +53,7 @@ function page_start(string $title, string $active = ''): void
     $links = match ($user['role'] ?? null) {
         null => ['index.php#features' => 'Features'],
         'student' => ['dashboard.php' => 'Dashboard', 'subjects.php' => 'Subjects', 'quizzes.php' => 'Quizzes', 'exams.php' => 'Past exams', 'plan.php' => 'Study plan', 'progress.php' => 'Progress', 'weak-topics.php' => 'Weak topics', 'mistakes.php' => 'Mistakes'],
-        'super_admin' => ['admin.php' => 'Dashboard', 'content.php' => 'Content', 'manage-quizzes.php' => 'Quizzes', 'students.php' => 'Students', 'staff.php' => 'Staff'],
-        'admin' => ['admin.php' => 'Dashboard', 'content.php' => 'Content', 'manage-quizzes.php' => 'Quizzes', 'students.php' => 'Students'],
-        'teacher' => ['admin.php' => 'Dashboard', 'content.php' => 'Content', 'manage-quizzes.php' => 'Quizzes'],
+        'admin' => ['admin.php' => 'Dashboard', 'content.php' => 'Content', 'manage-quizzes.php' => 'Quizzes', 'students.php' => 'Students', 'admins.php' => 'Admins'],
     };
     // Nothing else opens until a new student has chosen a branch.
     $choosing = $user && $user['type'] === 'student' && !$user['branch'];

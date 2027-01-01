@@ -112,7 +112,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .lessons ol { display: grid; gap: 10px; list-style: none; }
 .lessons ol li { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
 
-/* Account and staff */
+/* Accounts */
 .profile { display: grid; gap: 16px; align-items: start; }
 .profile-card { display: grid; justify-items: center; gap: 8px; padding: 28px 20px; text-align: center; }
 .profile-card h1 { font-size: 15px; }
@@ -124,7 +124,6 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .people div { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 .people strong, .people div span { display: block; }
 .people form { display: flex; gap: 8px; }
-.people select { width: 150px; height: 40px; }
 
 @media (min-width: 640px) {
   .field input, select { font-size: 14px; }

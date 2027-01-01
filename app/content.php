@@ -1,20 +1,17 @@
 <?php
-// Managing content (UC-16): who may change what, the order of items, and uploaded files.
+// Managing content (UC-16): finding it, the order of items, and uploaded files.
 declare(strict_types=1);
 
 require_once __DIR__ . '/subjects.php';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
-/* Each of these stops with a "not found" page when the item is missing or belongs to someone else's subject. */
+/* Each of these stops with a "not found" page when the item is missing or belongs to another subject. */
 
-function managed_subject(array $user, int $id): array
+function managed_subject(int $id): array
 {
-    $subject = row('SELECT * FROM subjects WHERE subject_id = ?', [$id]);
-    if (!$subject || !can_manage($user, $subject)) {
-        message_page(404, 'Subject not found', "It may have been deleted, or you aren't in charge of it.", 'content.php', 'Back to content');
-    }
-    return $subject;
+    return row('SELECT * FROM subjects WHERE subject_id = ?', [$id])
+        ?? message_page(404, 'Subject not found', 'It may have been deleted.', 'content.php', 'Back to content');
 }
 
 /** An item of the subject from "units", "lessons" or "resources". */

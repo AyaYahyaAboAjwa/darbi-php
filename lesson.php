@@ -1,14 +1,14 @@
 <?php
 // UC-07 and UC-08: a lesson with its video, summary, explanation and files.
-// Staff open it too, to see what students see; nothing is recorded for them.
+// Admins open it too, to see what students see; nothing is recorded for them.
 require __DIR__ . '/app/bootstrap.php';
 require __DIR__ . '/app/quizzes.php';
 
-$user = require_role('student', ...STAFF);
+$user = require_role('student', 'admin');
 $isStudent = $user['type'] === 'student';
 $id = query_id();
 $lesson = row(
-    'SELECT l.*, s.subject_name, s.branch, s.admin_id, u.unit_title FROM lessons l
+    'SELECT l.*, s.subject_name, s.branch, u.unit_title FROM lessons l
      JOIN subjects s ON s.subject_id = l.subject_id LEFT JOIN units u ON u.unit_id = l.unit_id WHERE l.lesson_id = ?',
     [$id],
 );

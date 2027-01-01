@@ -53,22 +53,10 @@ function resources_of(int $subjectId, ?int $lessonId): array
     );
 }
 
-/** Whether this account may see the subject: students by branch, staff when they manage it. */
+/** Whether this account may see the subject: students by branch, admins always. */
 function can_open(array $user, array $subject): bool
 {
-    return $user['type'] === 'student'
-        ? $subject['branch'] === null || $subject['branch'] === $user['branch']
-        : can_manage($user, $subject);
-}
-
-/** A teacher manages the subjects they are in charge of; admins manage all. */
-function can_manage(array $user, array $subject): bool
-{
-    return match ($user['role']) {
-        'admin', 'super_admin' => true,
-        'teacher' => $subject['admin_id'] === $user['id'],
-        default => false,
-    };
+    return $user['type'] === 'admin' || $subject['branch'] === null || $subject['branch'] === $user['branch'];
 }
 
 /* What the student did */

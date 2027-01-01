@@ -5,8 +5,8 @@ require __DIR__ . '/app/content.php';
 
 const FIRST_EXAM_YEAR = 1990;
 
-$user = require_role(...STAFF);
-$subject = managed_subject($user, query_id('subject'));
+require_role('admin');
+$subject = managed_subject(query_id('subject'));
 $subjectId = $subject['subject_id'];
 $id = query_id();
 $file = isset($_GET['id'])

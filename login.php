@@ -1,5 +1,5 @@
 <?php
-// UC-02: students and staff log in, and each goes to their own dashboard.
+// UC-02: students and admins log in, and each goes to their own dashboard.
 require __DIR__ . '/app/bootstrap.php';
 
 $next = safe_next($_POST['next'] ?? $_GET['next'] ?? null);

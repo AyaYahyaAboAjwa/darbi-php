@@ -3,7 +3,7 @@
 require __DIR__ . '/app/bootstrap.php';
 require __DIR__ . '/app/insights.php';
 
-require_role('admin', 'super_admin');
+require_role('admin');
 $id = query_id();
 $student = find_account('student', $id);
 if (!$student) {

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 test('UC-18: an admin finds students by name, email, branch and status', function () {
-    $admin = staff('find@example.com', 'admin')->get('students.php');
+    $admin = admin('find@example.com')->get('students.php');
     check($admin->sees('No students have signed up yet'), 'no message without students');
     query("INSERT INTO students (full_name, email, password_hash, branch, status) VALUES ('ليان خالد', 'layan@example.com', 'x', 'scientific', 'active'), ('Omar 100%', 'omar@example.com', 'x', 'literary', 'suspended'), ('New One', 'new@example.com', 'x', NULL, 'active')");
     check($admin->get('students.php')->sees('ليان خالد') && $admin->sees('No branch yet') && $admin->sees('Suspended</span>'), 'the list is wrong');
@@ -18,7 +18,7 @@ test('UC-18: an admin changes the details of a student', function () {
     student('details@example.com');
     student('details-taken@example.com');
     $page = 'student.php?id=' . student_id('details@example.com');
-    $admin = staff('details-admin@example.com', 'admin')->get($page);
+    $admin = admin('details-admin@example.com')->get($page);
     check($admin->sees('Test Student') && $admin->sees('Quizzes finished'), 'the details are missing');
     $admin->post($page, ['action' => 'save', 'name' => '', 'email' => 'wrong', 'branch' => 'other']);
     check($admin->status === 422 && $admin->sees('Enter your full name') && $admin->sees('Enter a valid email') && $admin->sees('Choose a branch'), 'errors are missing');
@@ -33,7 +33,7 @@ test('UC-18: an admin changes the details of a student', function () {
 test('UC-18: suspending logs the student out until the account is active again', function () {
     $student = student('suspend@example.com')->get('dashboard.php');
     $page = 'student.php?id=' . student_id('suspend@example.com');
-    $admin = staff('suspend-admin@example.com', 'admin')->get($page)->post($page, ['action' => 'suspend']);
+    $admin = admin('suspend-admin@example.com')->get($page)->post($page, ['action' => 'suspend']);
     check($admin->sees('The account is suspended') && str_starts_with($student->get('dashboard.php')->url, 'login.php'), 'still logged in');
     $login = ['email' => 'suspend@example.com', 'password' => PASSWORD];
     check($student->post('login.php', $login)->sees('This account is suspended'), 'a suspended student logged in');
@@ -50,7 +50,7 @@ test('UC-18: deleting removes the account and everything that belongs to it', fu
     $student->get('lesson.php?id=1');
     take_quiz($student, $quiz, [$q => 'A']);
     $student->get('plan.php')->post('plan.php', ['action' => 'save', 'title' => 'Task', 'subject' => 1, 'date' => date('Y-m-d')]);
-    $admin = staff('gone-admin@example.com', 'super_admin')->get("student.php?id=$id")->post("student.php?id=$id", ['action' => 'delete']);
+    $admin = admin('gone-admin@example.com')->get("student.php?id=$id")->post("student.php?id=$id", ['action' => 'delete']);
     check($admin->url === 'students.php' && $admin->sees('is deleted'), $admin->url);
     foreach (['students', 'progress', 'activities', 'results', 'study_plans'] as $table) {
         check((int) value("SELECT COUNT(*) FROM $table WHERE student_id = ?", [$id]) === 0, "$table still has rows");
@@ -59,12 +59,11 @@ test('UC-18: deleting removes the account and everything that belongs to it', fu
     check($admin->get("student.php?id=$id")->status === 404, 'the page still opens');
 });
 
-test('UC-18: teachers and students have no access to student accounts', function () {
+test('UC-18: students have no access to student accounts', function () {
     $victim = student('victim@example.com');
     $id = student_id('victim@example.com');
-    foreach ([staff('nosy-teacher@example.com', 'teacher'), student('nosy@example.com')] as $browser) {
-        check($browser->get('students.php')->status === 403 && $browser->get("student.php?id=$id")->status === 403, 'opened a student account');
-        $browser->get('profile.php')->post("student.php?id=$id", ['action' => 'delete']);
-    }
+    $browser = student('nosy@example.com');
+    check($browser->get('students.php')->status === 403 && $browser->get("student.php?id=$id")->status === 403, 'opened a student account');
+    $browser->get('profile.php')->post("student.php?id=$id", ['action' => 'delete']);
     check(student_id('victim@example.com') === $id, 'the account was deleted');
 });

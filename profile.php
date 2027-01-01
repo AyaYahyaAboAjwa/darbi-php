@@ -2,7 +2,7 @@
 // UC-06: account details and branch. UC-03: changing the password.
 require __DIR__ . '/app/bootstrap.php';
 
-$user = require_role('student', ...STAFF);
+$user = require_role('student', 'admin');
 $isStudent = $user['type'] === 'student';
 $form = input('form');
 $name = $user['full_name'];
@@ -77,7 +77,7 @@ page_start('My Account', 'profile.php');
     <p class="muted small"><?= e($user['grade']) ?></p>
     <span class="pill"><?= BRANCHES[$user['branch']] ?> branch</span>
     <?php else: ?>
-    <span class="pill"><?= STAFF_ROLES[$user['role']] ?></span>
+    <span class="pill">Admin</span>
     <?php endif ?>
     <form method="post" action="logout.php">
       <?= token_field() ?>

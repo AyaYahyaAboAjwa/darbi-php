@@ -3,9 +3,9 @@
 require __DIR__ . '/app/bootstrap.php';
 require __DIR__ . '/app/content.php';
 
-$user = require_role(...STAFF);
+require_role('admin');
 $id = query_id();
-$subject = managed_subject($user, $id);
+$subject = managed_subject($id);
 $action = input('action');
 
 if (is_post()) {
