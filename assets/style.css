@@ -259,6 +259,8 @@ textarea[aria-invalid], select[aria-invalid] { border-color: var(--danger); }
 .is-done .tick { border-color: var(--primary); background: var(--primary); }
 .is-done .item strong { color: var(--muted); text-decoration: line-through; }
 .dashboard { align-items: start; margin-bottom: 24px; }
+.stats { margin-bottom: 16px; }
+.stats .meter, .stats .meter ~ p { margin-top: 10px; }
 .intro { margin-bottom: 16px; }
 summary { color: var(--primary); font-size: 13px; font-weight: 600; cursor: pointer; }
 .pill-attention { background: var(--danger-tint); color: var(--danger); }

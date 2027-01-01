@@ -61,6 +61,12 @@ function can_open(array $user, array $subject): bool
 
 /* What the student did */
 
+/** Counts today for the study streak. Called when a student opens a lesson or file, completes a lesson or works on a quiz. */
+function record_study_day(int $studentId): void
+{
+    query('INSERT IGNORE INTO study_days (student_id, study_date) VALUES (?, CURDATE())', [$studentId]);
+}
+
 function record_activity(int $studentId, string $title, ?int $lessonId, ?int $resourceId): void
 {
     query(
@@ -68,6 +74,7 @@ function record_activity(int $studentId, string $title, ?int $lessonId, ?int $re
          ON DUPLICATE KEY UPDATE title = VALUES(title), happened_at = CURRENT_TIMESTAMP(3)',
         [$studentId, $title, $lessonId, $resourceId],
     );
+    record_study_day($studentId);
 }
 
 function start_lesson(int $studentId, array $lesson): void
@@ -86,6 +93,9 @@ function set_lesson_status(int $studentId, int $lessonId, string $status): void
         'INSERT INTO progress (student_id, lesson_id, status) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE status = VALUES(status)',
         [$studentId, $lessonId, $status],
     );
+    if ($status === 'completed') {
+        record_study_day($studentId);
+    }
 }
 
 /* Showing them */

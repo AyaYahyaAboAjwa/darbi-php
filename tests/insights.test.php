@@ -125,3 +125,48 @@ test('UC-14: mistakes are shown beside the correct answers, once for each questi
     check($browser->get("mistakes.php?subject=$id")->sees('Correct last time'), 'the improvement is not shown');
     check(!student('coach-other@example.com')->get('mistakes.php')->sees('Coach one?'), "sees someone else's mistakes");
 });
+
+test('Dashboard: the study streak counts days in a row, and today only after studying', function () {
+    $browser = student('streak@example.com')->get('dashboard.php');
+    $id = student_id('streak@example.com');
+    $studied = fn (int ...$daysAgo) => array_map(fn ($days) => query('INSERT INTO study_days VALUES (?, CURDATE() - INTERVAL ? DAY)', [$id, $days]), $daysAgo);
+    check($browser->sees('>0 days<') && $browser->sees('to start one'), 'not zero for a new student');
+    $studied(2, 3);
+    check($browser->get('dashboard.php')->sees('>0 days<'), 'a missed day does not end it');
+    $studied(1);
+    check($browser->get('dashboard.php')->sees('>3 days<') && $browser->sees('Study today to keep it'), 'lost before the day is over');
+    $studied(5);
+    $lesson = new_lesson(new_subject('Streak'), 'Streak lesson');
+    $browser->get("lesson.php?id=$lesson");
+    $browser->get("lesson.php?id=$lesson");
+    check($browser->get('dashboard.php')->sees('>4 days<') && $browser->sees('You studied today'), 'opening a lesson does not count once');
+    query('DELETE FROM study_days WHERE student_id = ?', [$id]);
+    $quiz = new_quiz(1, 'Streak quiz', [new_question(1, 'Streak?')]);
+    $browser->get('quizzes.php')->post('start-quiz.php', ['quiz' => $quiz]);
+    check($browser->get('dashboard.php')->sees('>1 day<'), 'a quiz does not count');
+});
+
+test('Dashboard: the average uses the last attempts, and finished quizzes leave the upcoming list', function () {
+    $subject = new_subject('Average', 'literary');
+    $lesson = new_lesson($subject, 'Opened lesson');
+    $q = [new_question($subject, 'One?'), new_question($subject, 'Two?')];
+    $first = new_quiz($subject, 'First average quiz', $q);
+    $second = new_quiz($subject, 'Second average quiz', $q, ['lesson' => $lesson]);
+    $hidden = new_quiz(new_subject('Average scientific', 'scientific'), 'Scientific average quiz', [new_question($subject, 'Three?')]);
+    query('UPDATE subjects SET position = IF(subject_id = ?, 0, position + 1)', [$subject]);
+    $browser = student('average@example.com', 'literary')->get('dashboard.php');
+    check($browser->sees('Take your first quiz') && $browser->sees('First average quiz') && !$browser->sees('Scientific average quiz'), 'wrong for a new student');
+    take_quiz($browser, $first, [$q[0] => 'B', $q[1] => 'B']);
+    take_quiz($browser, $first, [$q[0] => 'A', $q[1] => 'A']);
+    $browser->get('dashboard.php');
+    check($browser->sees('>100%<') && $browser->sees('last attempt of 1 quiz') && !$browser->sees('First average quiz') && $browser->sees('Second average quiz'), 'the first attempt is counted');
+    take_quiz($browser, $second, [$q[0] => 'A', $q[1] => 'B']);
+    check($browser->get('dashboard.php')->sees('>75%<') && $browser->sees('last attempt of 2 quizzes'), 'wrong average');
+    query('UPDATE subjects SET position = 90 WHERE subject_id = ?', [$subject]);
+    $third = new_quiz($subject, 'Third average quiz', $q, ['lesson' => $lesson]);
+    $browser->get("lesson.php?id=$lesson");
+    $body = $browser->get('dashboard.php')->body;
+    check(str_contains(substr($body, strpos($body, 'Upcoming quizzes')), 'Third average quiz'), 'a quiz of an opened lesson is not first');
+    query("UPDATE students SET branch = 'scientific' WHERE email = 'average@example.com'");
+    check($browser->get('dashboard.php')->sees('Take your first quiz'), 'results of the other branch are counted');
+});

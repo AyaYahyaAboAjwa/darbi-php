@@ -164,7 +164,9 @@ function start_attempt(array $student, int $quizId): ?int
             'INSERT INTO results (student_id, quiz_id, version_id, total_questions, deadline_at) VALUES (?, ?, ?, ?, NOW() + INTERVAL ? MINUTE)',
             [$student['id'], $quizId, $versionId, $count, $quiz['duration_minutes']],
         );
-        return (int) db()->lastInsertId();
+        $resultId = (int) db()->lastInsertId();
+        record_study_day($student['id']);
+        return $resultId;
     });
 }
 
@@ -213,6 +215,7 @@ function save_answers(int $studentId, int $resultId, array $answers): string
                 );
             }
         }
+        record_study_day($studentId);
         return 'saved';
     });
 }
@@ -274,14 +277,17 @@ function date_label(string $time): string
     return date('j M Y, H:i', strtotime($time));
 }
 
-/** The quizzes with their buttons. $showLesson is off on the lesson's own page. */
-function quiz_list(array $quizzes, bool $showLesson = true): void
+/** The quizzes with their buttons. $showLesson is off on the lesson's own page; $showSubject is for lists of several subjects. */
+function quiz_list(array $quizzes, bool $showLesson = true, bool $showSubject = false): void
 {
     echo '<ul class="items">';
     foreach ($quizzes as $quiz) {
         $about = [count_label($quiz['question_count'], 'question', 'questions'), duration_label($quiz['duration_minutes'])];
         if ($showLesson && $quiz['lesson_title']) {
             array_unshift($about, '<bdi>' . e($quiz['lesson_title']) . '</bdi>');
+        }
+        if ($showSubject) {
+            array_unshift($about, '<bdi>' . e($quiz['subject_name']) . '</bdi>');
         }
         echo '<li class="quiz"><div class="item"><strong><bdi>' . e($quiz['quiz_title']) . '</bdi></strong><small>' . implode(' · ', $about) . '</small>';
         if ($quiz['last_id']) {

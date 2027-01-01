@@ -120,6 +120,46 @@ function subject_progress(array $student): array
     return $subjects;
 }
 
+/** How many days in a row the student studied, up to today, or up to yesterday while today is still open. */
+function study_streak(int $studentId): array
+{
+    $days = query('SELECT study_date FROM study_days WHERE student_id = ? AND study_date <= CURDATE() ORDER BY study_date DESC', [$studentId])->fetchAll(PDO::FETCH_COLUMN);
+    $today = new DateTimeImmutable('today');
+    $studiedToday = ($days[0] ?? null) === $today->format('Y-m-d');
+    $expected = $studiedToday ? $today : $today->modify('-1 day');
+    $count = 0;
+    foreach ($days as $day) {
+        if ($day !== $expected->format('Y-m-d')) {
+            break;
+        }
+        $count++;
+        $expected = $expected->modify('-1 day');
+    }
+    return ['days' => $count, 'today' => $studiedToday];
+}
+
+/** The average of the last attempt of each quiz in the student's branch, and the number of quizzes. */
+function average_score(array $student): array
+{
+    return row(
+        'SELECT AVG(r.score) AS average, COUNT(*) AS quizzes FROM results r JOIN quizzes q USING (quiz_id) JOIN subjects s USING (subject_id)
+         WHERE r.student_id = ? AND r.submitted_at IS NOT NULL AND (s.branch IS NULL OR s.branch = ?)
+            AND NOT EXISTS (SELECT 1 FROM results n WHERE n.student_id = r.student_id AND n.quiz_id = r.quiz_id AND n.submitted_at IS NOT NULL
+                AND (n.submitted_at > r.submitted_at OR (n.submitted_at = r.submitted_at AND n.result_id > r.result_id)))',
+        [$student['id'], $student['branch']],
+    );
+}
+
+/** The quizzes the student hasn't finished yet: those they started, then those of lessons they opened, then the others. */
+function upcoming_quizzes(array $student): array
+{
+    $opened = query('SELECT lesson_id FROM progress WHERE student_id = ?', [$student['id']])->fetchAll(PDO::FETCH_COLUMN);
+    $rank = fn ($quiz) => $quiz['open_id'] ? 0 : (in_array($quiz['lesson_id'], $opened, true) ? 1 : 2);
+    $quizzes = array_values(array_filter(quizzes_for($student), fn ($quiz) => $quiz['open_id'] || !$quiz['last_id']));
+    usort($quizzes, fn ($a, $b) => $rank($a) <=> $rank($b));
+    return $quizzes;
+}
+
 /** The latest lessons, files and quizzes, as ['title', 'about', 'href' or null, 'happened_at']. */
 function recent_activity(int $studentId, int $limit): array
 {
