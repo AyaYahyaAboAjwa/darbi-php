@@ -36,6 +36,14 @@ test('Assistant: an answer uses the lesson, is shown safely, and says nothing ab
     check($browser->sees('of long …') && count(json_decode(file_get_contents($assistantLog), true)['body']['messages']) === 2, 'wrong history or no sign that it was cut');
 });
 
+test('Assistant: equations keep their order inside Arabic text', function () {
+    $browser = student('equations@example.com');
+    ask($browser, 'للتحقق: 3(5) + 4 = 19، صحيح (أي x = 5)؟');
+    check($browser->sees("للتحقق: \u{2066}3(5) + 4 = 19\u{2069}، صحيح (أي \u{2066}x = 5\u{2069})؟"), 'an equation is not kept together');
+    ask($browser, 'Is 3(5) + 4 = 19?');
+    check($browser->sees('Is 3(5) + 4 = 19?'), 'an English question was changed');
+});
+
 test('Assistant: wrong questions and lessons of the other branch are refused', function () {
     $hidden = new_lesson(new_subject('Literary only', 'literary'), 'Hidden lesson');
     $browser = student('wrong@example.com');

@@ -13,4 +13,4 @@ CREATE TABLE assistant_questions (
   KEY by_day (asked_at),
   FOREIGN KEY (student_id) REFERENCES students (student_id) ON DELETE CASCADE,
   FOREIGN KEY (lesson_id) REFERENCES lessons (lesson_id) ON DELETE SET NULL
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

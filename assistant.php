@@ -65,8 +65,8 @@ page_start('Smart Assistant', 'assistant.php');
   <?php foreach ($answers as $answer): ?>
   <article class="card">
     <p class="muted small"><bdi><?= e($answer['lesson_title'] ?? 'General question') ?></bdi> · <?= date('j M, H:i', strtotime($answer['asked_at'])) ?></p>
-    <h2 class="question-text" dir="auto"><?= e($answer['question']) ?></h2>
-    <p class="text" dir="auto"><?= e($answer['answer']) ?></p>
+    <h2 class="question-text" dir="auto"><?= e(isolate_equations($answer['question'])) ?></h2>
+    <p class="text" dir="auto"><?= e(isolate_equations($answer['answer'])) ?></p>
   </article>
   <?php endforeach ?>
   <?php if ($answers): ?>

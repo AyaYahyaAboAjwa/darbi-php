@@ -74,6 +74,8 @@ function ask_assistant(int $studentId, ?array $lesson, string $question): ?strin
     if (is_string($id)) {
         return $id;
     }
+    // Some hosts close a database connection that waits 20 seconds, and the answer can take longer.
+    db()->exec('SET SESSION wait_timeout = ' . 2 * ANSWER_SECONDS);
     $answer = request_answer(assistant_messages($studentId, $lesson, $question));
     query('UPDATE assistant_questions SET status = ?, answer = ? WHERE question_id = ?', [$answer === null ? 'failed' : 'answered', $answer, $id]);
     return $answer === null ? "The assistant can't answer right now. Your question wasn't counted. Try again in a few minutes." : null;
@@ -159,6 +161,18 @@ function plain_answer(string $text): string
 {
     $text = preg_replace(['/^#{1,6}\s+/mu', '/\*\*(.+?)\*\*/su', '/^\s*[*-]\s+/mu'], ['', '$1', '• '], $text) ?? $text;
     return mb_substr(trim($text), 0, 12000);
+}
+
+/** Keeps equations in the right order inside Arabic text, where "3(5) + 4 = 19" would be shown as "19 = 4 + (5)3". */
+function isolate_equations(string $text): string
+{
+    if (!preg_match('/\p{Arabic}/u', $text)) {
+        return $text;
+    }
+    $group = '\([^()\n\p{Arabic}]{1,60}\)';
+    $signs = '+\-*\/×÷√^.,<>≤≥≠±';
+    // The invisible marks are "left-to-right isolate" and "pop directional isolate".
+    return preg_replace("/(?:[a-z0-9\-√]|$group)(?:[a-z0-9 $signs]|$group){0,120}=(?:[a-z0-9 =$signs]|$group){0,200}(?:[a-z0-9²³%]|$group)/iu", "\u{2066}$0\u{2069}", $text) ?? $text;
 }
 
 /** The newest answers first. */
