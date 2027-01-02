@@ -27,6 +27,17 @@ return [
 Check it with `C:\xampp\php\php.exe C:\xampp\htdocs\darbi\tools\test-mail.php you@example.com`.
 Without this file, emails are written to `storage/logs/mail.log`. For another service, also set `mail_server`.
 
+## Smart Assistant
+
+Students' questions are answered by [Gemini](https://aistudio.google.com/apikey). Add the key to `app/config.local.php`:
+
+```php
+    'assistant_key' => 'the key from Google AI Studio',
+```
+
+Without a key, the page says that the assistant is not set up. Gemini gets the question and the text of the lesson, never who asked. On the free plan, Google may use them to improve its products.
+`assistant_student_limit` and `assistant_site_limit` in `app/config.php` are the questions allowed in a day.
+
 ## Test it
 
 `C:\xampp\php\php.exe C:\xampp\htdocs\darbi\tests\run.php` uses its own databases, `darbi_test_...`.

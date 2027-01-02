@@ -92,6 +92,12 @@ page_start($lesson['lesson_title'], $isStudent ? 'subjects.php' : 'content.php')
       <a class="btn btn-outline" href="edit-lesson.php?subject=<?= $lesson['subject_id'] ?>&amp;id=<?= $id ?>">Edit lesson</a>
     </section>
     <?php endif ?>
+    <?php if ($isStudent && config('assistant_key') !== ''): ?>
+    <section class="card form">
+      <h2>Something not clear?</h2>
+      <a class="btn btn-outline" href="assistant.php?lesson=<?= $id ?>">Ask the assistant</a>
+    </section>
+    <?php endif ?>
     <?php if ($quizzes): ?>
     <section class="card">
       <h2>Test yourself</h2>

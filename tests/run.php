@@ -32,6 +32,8 @@ if (!isset($argv[1])) {
 define('PORT', (int) $port);
 define('DATABASE', "darbi_test_{$suite}_$half");
 putenv('DARBI_DB_NAME=' . DATABASE);
+// A stand-in for Gemini; only the assistant tests start it.
+putenv('DARBI_ASSISTANT_URL=http://127.0.0.1:' . (PORT + 300) . '/');
 require_once __DIR__ . '/../app/db.php';
 require __DIR__ . '/../app/auth.php';
 require __DIR__ . '/../app/insights.php';
